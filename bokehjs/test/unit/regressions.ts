@@ -2965,4 +2965,22 @@ ${view.host_selector} {
       expect(source.get("x")).to.be.equal(new Float64Array([200, 300, 400, 500, 600]))
     })
   })
+
+  describe("in issue #13980", () => {
+    it("does not block hover tooltips when a non-editable BoxAnnotation overlaps a line", async () => {
+      const hover = HoverTool.create({active: true})
+      const p = fig([300, 300], {x_range: [0, 6], y_range: [0, 8], tools: [hover]})
+      p.line([1, 2, 3, 4, 5], [6, 7, 2, 4, 5], {line_width: 2})
+
+      const mid_box = BoxAnnotation.create({bottom: 3, top: 4, fill_alpha: 0.2, fill_color: "#0072B2"})
+      p.add_layout(mid_box)
+
+      const {view} = await display(p)
+      const hv = view.owner.get_one(hover)
+
+      // Between (2, 7) and (3, 2), the line crosses y=3.5 at x=2.7 inside mid_box.
+      await actions(view, {units: "data"}).hover(xy(2.7, 3.5))
+      expect(hv._current_entries.length).to.be.equal(1)
+    })
+  })
 })
